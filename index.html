@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WorldCupMind AI</title>
+    <meta name="description" content="面向世界杯比赛预测的 AI 问数对话系统。" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css?v=20260716-chat-ui" />
+  </head>
+  <body>
+    <section id="login-screen" class="login-screen">
+      <div class="login-hero">
+        <div class="login-copy">
+          <div class="brand login-brand">
+            <img class="brand-icon" src="./favicon.svg" alt="" aria-hidden="true" />
+            <div>
+              <strong>WorldCupMind AI</strong>
+              <span>世界杯比赛预测问数</span>
+            </div>
+          </div>
+          <h1>用对话预测世界杯比赛走势</h1>
+          <p>围绕美加墨世界杯的对阵、阵容、战术、晋级路径和冷门风险，连续追问并保留当前会话上下文。</p>
+        </div>
+
+        <form id="login-form" class="login-card">
+          <div class="login-title">
+            <h2>登录</h2>
+            <p>进入世界杯预测工作台</p>
+          </div>
+          <label>
+            用户
+            <input id="login-username" type="text" autocomplete="username" placeholder="请输入用户代码" />
+          </label>
+          <label>
+            密码
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="请输入密码" />
+          </label>
+          <button id="login-button" class="primary-btn" type="submit">登录</button>
+          <p id="login-error" class="login-error" role="alert"></p>
+        </form>
+      </div>
+    </section>
+
+    <main id="app-shell" class="chat-shell hidden">
+      <aside class="sidebar">
+        <div class="brand sidebar-brand">
+          <img class="brand-icon" src="./favicon.svg" alt="" aria-hidden="true" />
+          <div>
+            <strong>WorldCupMind</strong>
+            <span>World Cup Q&A</span>
+          </div>
+        </div>
+
+        <button id="new-chat" class="new-chat-btn" type="button">新会话</button>
+
+        <section class="side-section">
+          <div class="side-heading">
+            <h2>历史会话</h2>
+            <span id="history-count">0</span>
+          </div>
+          <div id="history-list" class="history-list">
+            <p>暂无历史。</p>
+          </div>
+        </section>
+
+        <section class="account-card">
+          <div>
+            <strong id="current-user">--</strong>
+            <span id="current-role">--</span>
+          </div>
+          <div class="account-actions">
+            <button id="change-password" type="button">改密</button>
+            <button id="clear-history" type="button">清空</button>
+            <button id="logout-button" type="button">退出</button>
+          </div>
+        </section>
+      </aside>
+
+      <section class="chat-main">
+        <header class="chat-header">
+          <button id="mobile-sidebar-toggle" class="mobile-sidebar-toggle" type="button" aria-label="打开侧边栏">☰</button>
+          <div class="chat-title">
+            <strong>世界杯问数预测</strong>
+            <span class="status-indicator"><i aria-hidden="true"></i><span id="status-text">就绪</span></span>
+          </div>
+        </header>
+
+        <section id="messages" class="messages" aria-live="polite">
+          <div class="empty-state">
+            <img src="./favicon.svg" alt="" aria-hidden="true" />
+            <h1>今天想预测哪场世界杯比赛？</h1>
+            <p>直接输入对阵、球队、阵容变化或比赛阶段。当前会话会自动保留上下文。</p>
+          </div>
+        </section>
+
+        <section id="suggestions" class="suggestions" aria-label="推荐问题">
+          <button type="button">
+            <strong>淘汰赛强强对话</strong>
+            <span>阿根廷 vs 法国，谁更占优？</span>
+          </button>
+          <button type="button">
+            <strong>阵容伤停影响</strong>
+            <span>主力中卫缺阵，胜平负概率怎么变？</span>
+          </button>
+          <button type="button">
+            <strong>小组赛冷门</strong>
+            <span>强队轮换时，世界杯冷门风险怎么看？</span>
+          </button>
+          <button type="button">
+            <strong>总进球倾向</strong>
+            <span>帮我拆解一场世界杯比赛的大/小球逻辑。</span>
+          </button>
+        </section>
+
+        <form id="analysis-form" class="composer">
+          <div class="composer-box">
+            <textarea id="question-input" rows="1" aria-label="输入世界杯预测问题" placeholder="输入世界杯预测问题"></textarea>
+            <div class="composer-footer">
+              <label class="model-picker" title="选择分析模型">
+                <span class="model-picker-label">模型</span>
+                <select id="model-select">
+                  <option value="">加载模型...</option>
+                </select>
+              </label>
+              <div class="composer-actions">
+                <button id="submit-question" class="icon-btn send-btn" type="submit" aria-label="发送" title="发送">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m0-14-6 6m6-6 6 6" /></svg>
+                </button>
+                <button id="stop-question" class="icon-btn stop-btn hidden" type="button" aria-label="停止生成" title="停止生成">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" /></svg>
+                </button>
+              </div>
+            </div>
+            <p class="privacy-note">联网检索会把问题关键词发送到配置的搜索源；不要输入密码、密钥或个人敏感信息。</p>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <div id="password-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="password-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="password-modal-title">修改密码</h2>
+          <button id="password-modal-close" class="modal-close" type="button" aria-label="关闭">×</button>
+        </div>
+        <form id="password-form" class="modal-form">
+          <label>
+            当前密码
+            <input id="current-password" type="password" autocomplete="current-password" />
+          </label>
+          <label>
+            新密码
+            <input id="new-password" type="password" autocomplete="new-password" />
+          </label>
+          <label>
+            确认新密码
+            <input id="confirm-password" type="password" autocomplete="new-password" />
+          </label>
+          <p id="password-error" class="form-error" role="alert"></p>
+          <div class="modal-actions">
+            <button id="password-cancel" class="ghost-btn" type="button">取消</button>
+            <button id="password-submit" class="primary-btn" type="submit">保存</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <script src="./app.js?v=20260716-chat-ui"></script>
+  </body>
+</html>

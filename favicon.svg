@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="football icon">
+  <defs>
+    <radialGradient id="g" cx="30%" cy="25%" r="75%">
+      <stop offset="0%" stop-color="#f7fff9"/>
+      <stop offset="100%" stop-color="#d7f1df"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#0b5a37"/>
+  <circle cx="32" cy="32" r="20" fill="url(#g)" stroke="#083b24" stroke-width="2"/>
+  <path d="M32 18l6 5-2 7h-8l-2-7 6-5z" fill="#183f2b"/>
+  <path d="M20 24l6 2 4-3-2-5-8 6zm24 0l-6 2-4-3 2-5 8 6zM18 40l6-4-1-6-6-2-1 12zm28 0l-6-4 1-6 6-2 1 12zM26 48l4-8h4l4 8-6 4-6-4z" fill="#183f2b"/>
+  <path d="M26 48l-8-8 2-8 8-4 4 8-6 12zm12 0l8-8-2-8-8-4-4 8 6 12z" fill="#183f2b" opacity="0.85"/>
+  <circle cx="24" cy="26" r="2" fill="#f7fff9" opacity="0.8"/>
+  <circle cx="40" cy="26" r="2" fill="#f7fff9" opacity="0.8"/>
+</svg>

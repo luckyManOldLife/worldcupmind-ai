@@ -1,0 +1,18 @@
+{
+  "name": "worldcupmind-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted World Cup research and prediction Q&A application.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --check app.js && node --check analysis-utils.js && node --check config-utils.js && node --test",
+    "compose:check": "docker compose config --quiet",
+    "release:check": "node scripts/release-check.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "Apache-2.0"
+}

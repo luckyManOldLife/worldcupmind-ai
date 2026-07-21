@@ -1,0 +1,20 @@
+services:
+  football-ai-analysis:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8080}:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: 8080
+      DATA_DIR: /app/data
+      KNOWLEDGE_DIR: /app/data/knowledge
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - football_ai_data:/app/data
+
+volumes:
+  football_ai_data:
