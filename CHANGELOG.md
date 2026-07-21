@@ -4,6 +4,8 @@ All notable changes will be documented in this file.
 
 ## Unreleased
 
+## 0.1.0 - 2026-07-21
+
 ### Added
 
 - OpenAI Responses API-compatible model gateway configuration
