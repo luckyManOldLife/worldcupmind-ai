@@ -5,15 +5,19 @@ const dns = require("node:dns/promises");
 const path = require("node:path");
 const { extractStreamDelta, textToHistoryAnalysis, toHistorySummary } = require("./analysis-utils");
 const { getEnvValue, getSecretValue, parseBootstrapUsers } = require("./config-utils");
+const { buildDemoAnswer, streamDemoAnswer } = require("./demo-mode");
 const { version: appVersion } = require("./package.json");
 
 const rootDir = __dirname;
 const dataDir = process.env.DATA_DIR || path.join(rootDir, "data");
 const storePath = path.join(dataDir, "store.json");
 const port = Number(process.env.PORT || 8080);
+const bindAddress = process.env.BIND_ADDRESS || "0.0.0.0";
+const demoMode = process.env.DEMO_MODE === "true";
+const demoStreamDelayMs = Math.max(1, Math.min(500, Number(process.env.DEMO_STREAM_DELAY_MS || 45)));
 const modelApiBaseUrl = getEnvValue(["MODEL_API_BASE_URL", "CLIPROXY_BASE_URL"], "http://127.0.0.1:8000/v1").replace(/\/$/, "");
 const modelApiKey = getSecretValue(["MODEL_API_KEY", "CLIPROXY_API_KEY", "OPENAI_API_KEY"]);
-const modelDefault = getEnvValue(["MODEL_DEFAULT", "CLIPROXY_MODEL"], "gpt-4.1-mini");
+const modelDefault = getEnvValue(["MODEL_DEFAULT", "CLIPROXY_MODEL"], demoMode ? "worldcupmind-demo" : "gpt-4.1-mini");
 const availableModels = Array.from(
   new Set(
     getEnvValue(["MODEL_ALLOWLIST", "CLIPROXY_MODELS"], modelDefault)
@@ -84,6 +88,7 @@ const sessionCookieName = "worldcupmind_session";
 const loginAttemptWindowMs = Number(process.env.LOGIN_WINDOW_MS || 15 * 60 * 1000);
 const loginAttemptLimit = Math.max(1, Number(process.env.LOGIN_ATTEMPT_LIMIT || 8));
 const loginAttemptPenaltyMs = Number(process.env.LOGIN_PENALTY_MS || 10 * 60 * 1000);
+const sessionTtlMs = Math.max(60 * 1000, Number(process.env.SESSION_TTL_MS || 7 * 24 * 60 * 60 * 1000));
 const loginAttempts = new Map();
 
 const bootstrapPassword = getSecretValue(["BOOTSTRAP_PASSWORD", "DEFAULT_USER_PASSWORD"]);
@@ -286,10 +291,17 @@ function getSessionToken(request) {
   return cookies[sessionCookieName] || "";
 }
 
+function pruneExpiredSessions(now = Date.now()) {
+  for (const [token, session] of sessions.entries()) {
+    if (now - Number(session.createdAt || 0) >= sessionTtlMs) sessions.delete(token);
+  }
+}
+
 function requireSession(request, response) {
   const token = getSessionToken(request);
   const session = sessions.get(token);
-  if (!session) {
+  if (!session || Date.now() - Number(session.createdAt || 0) >= sessionTtlMs) {
+    if (session) sessions.delete(token);
     sendJson(response, 401, { error: "unauthorized" });
     return null;
   }
@@ -2390,11 +2402,15 @@ async function handleAnalyze(request, response) {
     const user = store.users[session.username];
     const incomingConversation = normalizeConversation(body.conversation);
     const conversation = incomingConversation.length ? incomingConversation : normalizeConversation(session.conversation);
-    const toolContext = await collectToolContext({ question }, abortController.signal);
-    const analysis = await callModelWithRetry(
-      { question, depth, focus, user, conversation, model: selectedModel, toolContext },
-      abortController.signal
-    );
+    const analysis = demoMode
+      ? textToHistoryAnalysis(buildDemoAnswer(question), question, selectedModel)
+      : await (async () => {
+          const toolContext = await collectToolContext({ question }, abortController.signal);
+          return callModelWithRetry(
+            { question, depth, focus, user, conversation, model: selectedModel, toolContext },
+            abortController.signal
+          );
+        })();
     session.conversation = [
       ...conversation,
       { role: "user", content: question },
@@ -2464,14 +2480,24 @@ async function handleAnalyzeStream(request, response) {
     const incomingConversation = normalizeConversation(body.conversation);
     const conversation = incomingConversation.length ? incomingConversation : normalizeConversation(session.conversation);
     const emitTool = (payload) => writeSse(response, "tool", payload);
-    const toolContext = researchAgentEnabled
-      ? await collectAgentToolContext({ question, conversation, user, model: selectedModel }, abortController.signal, emitTool)
-      : await collectToolContext({ question }, abortController.signal, emitTool);
-    const text = await streamModelWithRetry(
-      { question, user, conversation, model: selectedModel, toolContext },
-      abortController.signal,
-      (delta) => writeSse(response, "delta", { delta })
-    );
+    const text = demoMode
+      ? await streamDemoAnswer({
+          question,
+          signal: abortController.signal,
+          delayMs: demoStreamDelayMs,
+          onTool: emitTool,
+          onDelta: (delta) => writeSse(response, "delta", { delta })
+        })
+      : await (async () => {
+          const toolContext = researchAgentEnabled
+            ? await collectAgentToolContext({ question, conversation, user, model: selectedModel }, abortController.signal, emitTool)
+            : await collectToolContext({ question }, abortController.signal, emitTool);
+          return streamModelWithRetry(
+            { question, user, conversation, model: selectedModel, toolContext },
+            abortController.signal,
+            (delta) => writeSse(response, "delta", { delta })
+          );
+        })();
 
     if (abortController.signal.aborted) return;
     const analysis = textToHistoryAnalysis(text, question, selectedModel);
@@ -2584,7 +2610,24 @@ const server = http.createServer((request, response) => {
   response.end("Method not allowed");
 });
 
-server.listen(port, "0.0.0.0", () => {
-  console.log(`WorldCupMind AI listening on http://0.0.0.0:${port}`);
-  console.log(`Model API configured with ${availableModels.length} allowed model(s)`);
+const sessionCleanupTimer = setInterval(pruneExpiredSessions, Math.min(sessionTtlMs, 60 * 60 * 1000));
+sessionCleanupTimer.unref();
+
+server.listen(port, bindAddress, () => {
+  console.log(`WorldCupMind AI listening on http://${bindAddress}:${port}`);
+  console.log(demoMode ? "Demo mode enabled" : `Model API configured with ${availableModels.length} allowed model(s)`);
 });
+
+function shutdown(signal) {
+  console.log(`Received ${signal}; shutting down`);
+  clearInterval(sessionCleanupTimer);
+  const forceExit = setTimeout(() => process.exit(1), 10000);
+  forceExit.unref();
+  server.close(() => {
+    clearTimeout(forceExit);
+    process.exit(0);
+  });
+}
+
+process.once("SIGTERM", () => shutdown("SIGTERM"));
+process.once("SIGINT", () => shutdown("SIGINT"));

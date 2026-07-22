@@ -1,18 +1,36 @@
 {
   "name": "worldcupmind-ai",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Self-hosted World Cup research and prediction Q&A application.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "demo": "node scripts/demo-server.js",
     "test": "node --test",
-    "check": "node --check server.js && node --check app.js && node --check analysis-utils.js && node --check config-utils.js && node --test",
+    "style:check": "node scripts/style-check.js",
+    "check": "node --check server.js && node --check app.js && node --check analysis-utils.js && node --check config-utils.js && node --check demo-mode.js && node --check scripts/demo-server.js && node --check scripts/style-check.js && npm run style:check && node --test",
     "compose:check": "docker compose config --quiet",
     "release:check": "node scripts/release-check.js"
   },
   "engines": {
     "node": ">=22"
   },
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/luckyManOldLife/worldcupmind-ai.git"
+  },
+  "bugs": {
+    "url": "https://github.com/luckyManOldLife/worldcupmind-ai/issues"
+  },
+  "homepage": "https://github.com/luckyManOldLife/worldcupmind-ai#readme",
+  "keywords": [
+    "world-cup",
+    "football",
+    "ai",
+    "research-agent",
+    "openai-compatible",
+    "self-hosted"
+  ]
 }
