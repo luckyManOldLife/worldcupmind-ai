@@ -1,0 +1,17 @@
+services:
+  football-ai-analysis:
+    restart: "no"
+    environment:
+      DEMO_MODE: "true"
+      DEMO_STREAM_DELAY_MS: 35
+      BOOTSTRAP_USERS: demo:admin:Demo User
+      BOOTSTRAP_PASSWORD: demo
+      MODEL_DEFAULT: worldcupmind-demo
+      MODEL_ALLOWLIST: worldcupmind-demo
+      AGENT_TOOLS_ENABLED: "false"
+      RESEARCH_AGENT_ENABLED: "false"
+      FORCE_WEB_SEARCH: "false"
+      FOOTBALL_DATA_ENABLED: "false"
+      API_FOOTBALL_ENABLED: "false"
+      OPENLIGADB_ENABLED: "false"
+      HOT_TOPICS_ENABLED: "false"

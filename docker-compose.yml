@@ -2,6 +2,9 @@ services:
   football-ai-analysis:
     build: .
     restart: unless-stopped
+    init: true
+    read_only: true
+    stop_grace_period: 15s
     ports:
       - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8080}:8080"
     env_file:
@@ -9,12 +12,22 @@ services:
         required: false
     environment:
       PORT: 8080
+      BIND_ADDRESS: 0.0.0.0
       DATA_DIR: /app/data
       KNOWLEDGE_DIR: /app/data/knowledge
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - football_ai_data:/app/data
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    mem_limit: "${APP_MEMORY_LIMIT:-768m}"
+    cpus: "${APP_CPU_LIMIT:-1.5}"
 
 volumes:
   football_ai_data:
